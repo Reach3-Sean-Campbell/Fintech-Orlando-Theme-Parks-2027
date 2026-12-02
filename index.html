@@ -275,7 +275,8 @@ button{font:inherit;color:inherit}
 .cl.partial{background:var(--warn-bg);color:var(--warn-ink);border-bottom:2px solid var(--warn-line)}
 .rc.closed .tldr,.rc.closed h3{opacity:.85}
 .closedtag{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:var(--cl-ink);background:var(--cl-bg);border:1px solid var(--cl-line);border-radius:6px;padding:1px 7px;vertical-align:middle;font-family:var(--sans)}
-.pickclosed{color:var(--cl-ink);background:var(--cl-bg);border-radius:6px;padding:0 6px;font-size:.88em;white-space:nowrap}
+.pickitem{white-space:nowrap}
+.pickclosed{color:var(--cl-line);font-weight:600}
 
 /* festival */
 .rc.event{border-color:var(--c);border-left-width:8px}
@@ -451,7 +452,7 @@ function closedFor(name){
   return hit;
 }
 function pickLabel(name){
-  var c=closedFor(name); return c? [h('span',{raw:name}),h('span',{class:'pickclosed',text:c.label==='Permanently closed'?'permanently closed':'closed during our visit'})] : null;
+  var c=closedFor(name); return c? [h('span',{raw:name}),h('span',{class:'pickclosed',text:c.label==='Permanently closed'?'(permanently closed)':'(closed during our visit)'})] : null;
 }
 function festivalCard(r,pk){
   var m=META[pk.key];
@@ -547,7 +548,7 @@ function cmThread(target,placeholder,opts){
   var wrap=h('div',{class:'cm-thread'});
   var head=h('h4',{class:'cm-head'});
   var list=h('div',{class:'cm-list','aria-live':'polite'});
-  var nameIn=h('input',{type:'text',maxlength:'40',placeholder:'Your name','aria-label':'Your name',value:cmName()});
+  var nameIn=h('input',{type:'text',maxlength:'40',placeholder:'Your name (required)','aria-label':'Your name (required)','aria-required':'true',value:cmName()});
   var ta=h('textarea',{maxlength:'1000',rows:'3',placeholder:placeholder||'Add a comment','aria-label':'Your comment'});
   var msg=h('div',{class:'cm-msg',role:'status'});
   var open=false;
@@ -560,7 +561,8 @@ function cmThread(target,placeholder,opts){
   }
   var post=h('button',{class:'cm-post',type:'button',onclick:function(){
     var body=ta.value.trim(), nm=nameIn.value.trim();
-    if(!body){msg.className='cm-msg err';msg.textContent=T('Write a comment first.');return}
+    if(!nm){msg.className='cm-msg err';msg.textContent=T('Please add your name so we know who’s commenting.');try{nameIn.focus()}catch(e){}return}
+    if(!body){msg.className='cm-msg err';msg.textContent=T('Write a comment first.');try{ta.focus()}catch(e){}return}
     post.disabled=true;msg.className='cm-msg';msg.textContent=T('Posting…');
     cmSaveName(nm);
     cmPost(target,nm,body).then(function(){
@@ -653,9 +655,17 @@ function realPicks(pk,who){
 function pickList(list){
   var sp=h('span');
   list.forEach(function(x,i){
-    if(i) sp.appendChild(document.createTextNode(', '));
-    var pl=pickLabel(x);
-    if(pl){sp.appendChild(document.createTextNode(T(x)+' '));sp.appendChild(pl[1])} else sp.appendChild(document.createTextNode(T(x)));
+    var last=i===list.length-1, pl=pickLabel(x);
+    if(pl){
+      var it=h('span',{class:'pickitem'});
+      it.appendChild(document.createTextNode(T(x)+' '));
+      it.appendChild(pl[1]);
+      if(!last) it.appendChild(document.createTextNode(','));
+      sp.appendChild(it);
+    } else {
+      sp.appendChild(document.createTextNode(T(x)+(last?'':',')));
+    }
+    if(!last) sp.appendChild(document.createTextNode(' '));
   });
   return sp;
 }
